@@ -245,6 +245,7 @@ td{color:#e5e5e7}
     <div class="profile-row"><span>البريد الإلكتروني</span><b id="profileEmail">-</b></div>
     <div class="profile-row"><span>طريقة الدخول</span><b>Google</b></div>
     <div class="profile-row"><span>حالة الحساب</span><b style="color:var(--green)">نشط</b></div>
+    <div class="profile-row"><span>صلاحية الحساب</span><b id="profileRole">-</b></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
      <button class="secondary" onclick="logout()">تسجيل الخروج</button>
      <button class="primary" id="adminEntryBtn2" style="display:none" onclick="openAdmin()">لوحة الإدارة</button>
@@ -272,11 +273,12 @@ td{color:#e5e5e7}
   <div class="admin-label">ADMIN CONTROL PANEL</div>
   <div class="nav-title">الإدارة</div>
   <button class="nav-btn active" onclick="adminGo('dashboard')"><span class="nav-icon">▦</span>الرئيسية</button>
-  <button class="nav-btn" onclick="adminGo('manageTasks')"><span class="nav-icon">▤</span>إدارة المهام</button>
-  <button class="nav-btn" onclick="adminGo('submissions')"><span class="nav-icon">📨</span>التسليمات</button>
-  <button class="nav-btn" onclick="adminGo('users')"><span class="nav-icon">♙</span>المستخدمون</button>
-  <button class="nav-btn" onclick="adminGo('withdrawals')"><span class="nav-icon">◈</span>طلبات السحب</button>
-  <button class="nav-btn" onclick="adminGo('settings')"><span class="nav-icon">⚙</span>الإعدادات</button>
+  <button class="nav-btn" data-perm="tasks" onclick="adminGo('manageTasks')"><span class="nav-icon">▤</span>إدارة المهام</button>
+  <button class="nav-btn" data-perm="view_submissions" onclick="adminGo('submissions')"><span class="nav-icon">📨</span>التسليمات</button>
+  <button class="nav-btn" data-perm="view_users" onclick="adminGo('users')"><span class="nav-icon">♙</span>المستخدمون</button>
+  <button class="nav-btn" data-perm="staff" onclick="adminGo('staff')"><span class="nav-icon">🛡</span>الفريق والصلاحيات</button>
+  <button class="nav-btn" data-perm="owner" onclick="adminGo('withdrawals')"><span class="nav-icon">◈</span>طلبات السحب</button>
+  <button class="nav-btn" data-perm="owner" onclick="adminGo('settings')"><span class="nav-icon">⚙</span>الإعدادات</button>
   <div class="sidebar-bottom">
    <div class="user-mini"><div class="avatar" id="adminAvatar">A</div><div><b id="adminMiniName">مدير المنصة</b><br><span style="color:var(--muted)" id="adminMiniEmail">Admin</span></div></div>
    <button class="nav-btn" onclick="backToSite()" style="margin-top:10px">↩ العودة للموقع</button>
@@ -316,6 +318,25 @@ td{color:#e5e5e7}
   <section class="admin-page" id="users">
    <div class="admin-toolbar"><h3>إدارة المستخدمين</h3></div>
    <div class="content-card"><div id="usersTable"></div></div>
+  </section>
+
+  <section class="admin-page" id="staff">
+   <div class="admin-toolbar"><h3>الفريق والصلاحيات</h3></div>
+   <div class="notice">
+    هنا تقدر تعيّن مشرفين بصلاحيات محدودة. قبول ورفض التسليمات وإدارة الفريق متاحين للأدمن الرئيسي فقط.<br>
+    الشخص لازم يكون سجّل دخول للموقع مرة واحدة على الأقل، وبعد تعديل صلاحياته لازم يعمل تسجيل خروج ودخول عشان تتفعّل.
+   </div>
+   <div class="content-card" style="margin-bottom:20px">
+    <h3 style="margin-bottom:15px">إضافة أو تعديل مشرف</h3>
+    <div class="field"><label>البريد الإلكتروني (Gmail)</label><input id="staffEmail" type="email" placeholder="example@gmail.com"></div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px">الصلاحيات</div>
+    <div id="staffPerms"></div>
+    <div class="modal-actions">
+     <button class="primary" onclick="saveStaff()">حفظ الصلاحيات</button>
+     <button class="secondary" onclick="resetStaffForm()">مسح</button>
+    </div>
+   </div>
+   <div class="content-card"><div id="staffTable"></div></div>
   </section>
 
   <section class="admin-page" id="withdrawals">
@@ -472,7 +493,9 @@ const CFG={
    p_decision:approve?'approved':'rejected',
    p_reason:approve?null:reason
   })},
-  balance:{name:'get_my_balance',args:()=>({})}
+  balance:{name:'get_my_balance',args:()=>({})},
+  listStaff:{name:'list_staff',args:()=>({})},
+  setStaff:{name:'set_staff_permissions',args:(email,permissions)=>({p_email:email,p_permissions:permissions})}
  }
 };
 
@@ -492,7 +515,10 @@ const categories={
 const STATUS_LABELS={in_progress:'قيد التنفيذ',pending:'قيد المراجعة',approved:'مقبولة',rejected:'مرفوضة'};
 
 let currentUser=null;
-let isAdmin=false;
+let isAdmin=false;      // يقدر يفتح لوحة الإدارة (أدمن رئيسي أو مشرف)
+let isFullAdmin=false;  // الأدمن الرئيسي
+let perms=[];           // صلاحيات المشرف
+let staffList=[];
 let myProfile=null;
 let tasks=[];
 let submissions=[];
@@ -592,7 +618,7 @@ function normalizeBalance(data){
    ===================================================================== */
 async function loadUserData(){
  const subsQuery=db.from(CFG.tables.submissions).select('*');
- if(!isAdmin)subsQuery.eq('user_id',currentUser.id);
+ if(!can('view_submissions'))subsQuery.eq('user_id',currentUser.id);
 
  const [tasksRes,subsRes,balRes]=await Promise.all([
   db.from(CFG.tables.tasks).select('*'),
@@ -657,20 +683,41 @@ function showLogin(){
  $('googleBtn').disabled=false;
 }
 
+/* قراءة الصلاحيات من app_metadata الخاصة بالتوكن */
+function readRoles(user){
+ const meta=user.app_metadata||{};
+ isFullAdmin=meta.role==='admin';
+ perms=(meta.role==='staff'&&Array.isArray(meta.permissions))?meta.permissions:[];
+ isAdmin=isFullAdmin||perms.length>0;
+}
+
 async function applySession(session){
  if(!session||!session.user){
-  currentUser=null;isAdmin=false;myProfile=null;
+  currentUser=null;isAdmin=false;isFullAdmin=false;perms=[];myProfile=null;
   tasks=[];submissions=[];profiles=[];serverBalance=null;
   showLogin();
   return;
  }
- // نفس المستخدم (تجديد توكن مثلًا): لا نعيد تحميل الواجهة
+
+ // نفس المستخدم (تجديد توكن): نحدّث الصلاحيات، ولو اتغيرت نعيد الرسم
  if(currentUser&&currentUser.id===session.user.id){
   currentUser=session.user;
+  const before=[isAdmin,isFullAdmin,perms.join(',')].join('|');
+  readRoles(currentUser);
+  const after=[isAdmin,isFullAdmin,perms.join(',')].join('|');
+  if(before!==after){
+   renderIdentity();
+   if(!isAdmin&&$('adminApp').style.display==='block')backToSite();
+   if(isAdmin){
+    try{await refreshAll()}catch(err){showError(err,'تعذر تحميل البيانات')}
+    if(wantsAdminLink())openAdmin();
+   }
+  }
   return;
  }
+
  currentUser=session.user;
- isAdmin=currentUser.app_metadata?.role==='admin';
+ readRoles(currentUser);
 
  $('bootScreen').style.display='none';
  $('loginScreen').style.display='none';
@@ -702,6 +749,7 @@ function renderIdentity(){
  $('adminAvatar').innerHTML=avatarHTML(name,avatar);
  $('profileName').textContent=name;
  $('profileEmail').textContent=email;
+ $('profileRole').textContent=isFullAdmin?'أدمن رئيسي':(isAdmin?'مشرف':'مستخدم عادي');
  $('welcomeTitle').textContent='أهلاً بيك يا '+name.split(' ')[0]+' 👋';
  $('adminEntryBtn').style.display=isAdmin?'flex':'none';
  $('adminEntryBtn2').style.display=isAdmin?'inline-block':'none';
@@ -963,6 +1011,7 @@ function openAdmin(){
  if(!isAdmin){showToast('غير مصرح لك بالدخول إلى لوحة الإدارة');return}
  $('app').style.display='none';
  $('adminApp').style.display='block';
+ applyAdminPermissions();
  adminGo('dashboard');
  run(async()=>{await refreshAll()});
 }
@@ -974,6 +1023,11 @@ function backToSite(){
 
 function adminGo(id){
  if(!isAdmin)return;
+ const need={manageTasks:'tasks',submissions:'view_submissions',users:'view_users',staff:'staff',withdrawals:'owner',settings:'owner'};
+ if(need[id]&&!can(need[id])){
+  showToast('لا تملك صلاحية الوصول لهذا القسم');
+  return;
+ }
  document.querySelectorAll('.admin-page').forEach(p=>p.classList.remove('active'));
  $(id).classList.add('active');
  document.querySelectorAll('.admin-sidebar .nav-btn').forEach(b=>b.classList.remove('active'));
@@ -982,7 +1036,7 @@ function adminGo(id){
  const titles={
   dashboard:'لوحة التحكم',manageTasks:'إدارة المهام',
   submissions:'تسليمات المستخدمين',users:'المستخدمون',
-  withdrawals:'طلبات السحب',settings:'الإعدادات'
+  staff:'الفريق والصلاحيات',withdrawals:'طلبات السحب',settings:'الإعدادات'
  };
  $('adminTitle').textContent=titles[id];
 
@@ -990,14 +1044,16 @@ function adminGo(id){
  if(id==='manageTasks')renderAdminTasks();
  if(id==='submissions')renderSubmissions();
  if(id==='users')renderUsers();
+ if(id==='staff'){renderStaffForm([]);loadStaff();}
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function renderDashboard(){
  $('statTasks').textContent=tasks.length;
  $('statActive').textContent=tasks.filter(t=>t.status==='active').length;
- $('statProgress').textContent=submissions.filter(s=>s.status==='in_progress').length;
- $('statSubmissions').textContent=submissions.filter(s=>s.status==='pending').length;
+ const seeSubs=can('view_submissions');
+ $('statProgress').textContent=seeSubs?submissions.filter(s=>s.status==='in_progress').length:'-';
+ $('statSubmissions').textContent=seeSubs?submissions.filter(s=>s.status==='pending').length:'-';
 
  const recent=tasks.slice(0,5);
  $('recentTasks').innerHTML=recent.length?`
@@ -1005,7 +1061,8 @@ function renderDashboard(){
  <thead><tr><th>المهمة</th><th>القسم</th><th>بدأوا</th><th>قيد التنفيذ</th><th>التسليمات</th></tr></thead>
  <tbody>${recent.map(t=>{
   const c=getTaskCounts(t.id);
-  return `<tr><td>${escapeHTML(t.name)}</td><td>${categories[t.category]?.name||'-'}</td><td>${c.started}</td><td>${c.progress}</td><td>${c.submitted}</td></tr>`;
+  const cnt=n=>can('view_submissions')?n:'-';
+  return `<tr><td>${escapeHTML(t.name)}</td><td>${categories[t.category]?.name||'-'}</td><td>${cnt(c.started)}</td><td>${cnt(c.progress)}</td><td>${cnt(c.submitted)}</td></tr>`;
  }).join('')}</tbody></table></div>`:
  '<div class="empty">لم تتم إضافة أي مهام بعد.</div>';
 }
@@ -1019,7 +1076,7 @@ function renderAdminTasks(){
   const sid=escapeHTML(t.id);
   return `<tr>
    <td>${escapeHTML(t.name)}</td><td>${categories[t.category]?.name||'-'}</td>
-   <td>${money(t.reward)} ج</td><td>${c.started}</td><td>${c.progress}</td><td>${c.submitted}</td>
+   <td>${money(t.reward)} ج</td><td>${can('view_submissions')?c.started:'-'}</td><td>${can('view_submissions')?c.progress:'-'}</td><td>${can('view_submissions')?c.submitted:'-'}</td>
    <td>${t.status==='active'?'<span class="status-tag">نشطة</span>':'<span class="status-tag off">متوقفة</span>'}</td>
    <td><div class="table-actions">
     <button class="secondary" onclick="toggleTask('${sid}')">${t.status==='active'?'إيقاف':'تشغيل'}</button>
@@ -1071,9 +1128,9 @@ function renderUsers(){
  <tbody>${rows.map(r=>`<tr>
   <td>${escapeHTML(r.p.name||'مستخدم')}</td>
   <td>${escapeHTML(r.p.email||'-')}</td>
-  <td>${r.total}</td>
-  <td>${r.approved}</td>
-  <td style="color:var(--green);font-weight:800">${money(r.balance)} ج</td>
+  <td>${can('view_submissions')?r.total:'-'}</td>
+  <td>${can('view_submissions')?r.approved:'-'}</td>
+  <td style="color:var(--green);font-weight:800">${can('view_submissions')?money(r.balance)+' ج':'-'}</td>
   <td><span class="status-tag">نشط</span></td>
  </tr>`).join('')}</tbody></table></div>`:
  '<div class="empty">لا يوجد مستخدمون مسجلون حتى الآن.</div>';
@@ -1092,7 +1149,7 @@ function viewSubmission(id){
  $('submissionStatus').textContent=STATUS_LABELS[s.status]||s.status;
  $('submissionText').textContent=s.message||'لم يرسل المستخدم تسليمًا بعد.';
 
- const canReview=s.status==='pending';
+ const canReview=isFullAdmin&&s.status==='pending';
  $('approveButton').style.display=canReview?'inline-block':'none';
  $('rejectButton').style.display=canReview?'inline-block':'none';
 
@@ -1122,6 +1179,7 @@ async function copySubmission(){
 }
 
 function approveCurrentSubmission(){
+ if(!isFullAdmin){showToast('قبول التسليمات للأدمن الرئيسي فقط');return}
  run(async()=>{
   const s=submissions.find(x=>x.id===currentSubmissionId);
   if(!s||s.status!=='pending')return;
@@ -1149,6 +1207,7 @@ function closeRejectModal(){
 }
 
 function confirmReject(){
+ if(!isFullAdmin){showToast('رفض التسليمات للأدمن الرئيسي فقط');return}
  run(async()=>{
   const s=submissions.find(x=>x.id===currentSubmissionId);
   const reason=$('rejectReason').value.trim();
@@ -1262,6 +1321,105 @@ function deleteTask(id){
  });
 }
 
+/* ===== الصلاحيات وإدارة الفريق ===== */
+const STAFF_PERMS=[
+ {key:'tasks',label:'إدارة المهام (إضافة / تعديل / حذف / إيقاف)'},
+ {key:'view_submissions',label:'مشاهدة التسليمات والمحاولات (بدون قبول أو رفض)'},
+ {key:'view_users',label:'مشاهدة المستخدمين'}
+];
+const PERM_LABELS={tasks:'إدارة المهام',view_submissions:'مشاهدة التسليمات',view_users:'مشاهدة المستخدمين'};
+
+function can(p){
+ if(isFullAdmin)return true;
+ if(p==='owner'||p==='staff'||p==='review')return false;
+ return perms.includes(p);
+}
+
+function applyAdminPermissions(){
+ document.querySelectorAll('.admin-sidebar .nav-btn[data-perm]').forEach(b=>{
+  b.style.display=can(b.dataset.perm)?'flex':'none';
+ });
+ $('adminMiniEmail').textContent=isFullAdmin?displayEmail():'مشرف - '+displayEmail();
+}
+
+function renderStaffForm(selected){
+ $('staffPerms').innerHTML=STAFF_PERMS.map(p=>`
+  <label style="display:flex;gap:9px;align-items:center;font-size:13px;margin:10px 0;cursor:pointer">
+   <input type="checkbox" class="perm-check" value="${p.key}" ${selected.includes(p.key)?'checked':''} style="width:auto"> ${p.label}
+  </label>`).join('');
+}
+
+function resetStaffForm(){
+ $('staffEmail').value='';
+ renderStaffForm([]);
+}
+
+async function loadStaff(){
+ try{
+  const {data,error}=await db.rpc(CFG.rpc.listStaff.name,CFG.rpc.listStaff.args());
+  if(error)throw error;
+  staffList=data||[];
+  renderStaff();
+ }catch(err){
+  showError(err,'تعذر تحميل الفريق');
+ }
+}
+
+function renderStaff(){
+ $('staffTable').innerHTML=staffList.length?`
+ <div class="table-wrap"><table>
+ <thead><tr><th>البريد الإلكتروني</th><th>الدور</th><th>الصلاحيات</th><th>الإجراءات</th></tr></thead>
+ <tbody>${staffList.map((m,i)=>{
+  const isOwner=m.role==='admin';
+  const list=Array.isArray(m.permissions)?m.permissions:[];
+  return `<tr>
+   <td>${escapeHTML(m.email)}</td>
+   <td>${isOwner?'<span class="status-tag">أدمن رئيسي</span>':'<span class="status-tag review">مشرف</span>'}</td>
+   <td>${isOwner?'كل الصلاحيات':(list.map(k=>PERM_LABELS[k]||escapeHTML(k)).join('، ')||'-')}</td>
+   <td>${isOwner?'-':`<div class="table-actions">
+    <button class="secondary" onclick="editStaff(${i})">تعديل</button>
+    <button class="danger" onclick="removeStaff(${i})">إزالة</button>
+   </div>`}</td>
+  </tr>`;
+ }).join('')}</tbody></table></div>`:
+ '<div class="empty">لا يوجد أعضاء في الفريق حتى الآن.</div>';
+}
+
+function editStaff(i){
+ const m=staffList[i];
+ if(!m)return;
+ $('staffEmail').value=m.email;
+ renderStaffForm(Array.isArray(m.permissions)?m.permissions:[]);
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function saveStaff(){
+ run(async()=>{
+  if(!isFullAdmin)return;
+  const email=$('staffEmail').value.trim().toLowerCase();
+  const selected=[...document.querySelectorAll('.perm-check:checked')].map(c=>c.value);
+  if(!email){showToast('اكتب البريد الإلكتروني أولًا');return}
+  if(!selected.length){showToast('اختر صلاحية واحدة على الأقل، أو استخدم زر الإزالة');return}
+  const {error}=await db.rpc(CFG.rpc.setStaff.name,CFG.rpc.setStaff.args(email,selected));
+  if(error)throw error;
+  showToast('تم حفظ الصلاحيات. المشرف يحتاج تسجيل خروج ودخول لتفعيلها');
+  resetStaffForm();
+  await loadStaff();
+ });
+}
+
+function removeStaff(i){
+ run(async()=>{
+  const m=staffList[i];
+  if(!m||!isFullAdmin)return;
+  if(!confirm('هل تريد إزالة صلاحيات '+m.email+'؟'))return;
+  const {error}=await db.rpc(CFG.rpc.setStaff.name,CFG.rpc.setStaff.args(m.email,[]));
+  if(error)throw error;
+  showToast('تمت إزالة صلاحيات المشرف');
+  await loadStaff();
+ });
+}
+
 /* إغلاق النوافذ بالضغط خارجها */
 $('taskModal').addEventListener('click',function(e){if(e.target===this)closeTaskModal()});
 $('detailModal').addEventListener('click',function(e){if(e.target===this)closeDetailModal()});
@@ -1280,7 +1438,13 @@ db.auth.onAuthStateChange((event,session)=>{
  try{
   const {data,error}=await db.auth.getSession();
   if(error)throw error;
-  await applySession(data.session);
+  let session=data.session;
+  if(session){
+   // تجديد التوكن لجلب أحدث صلاحيات (app_metadata) من قاعدة البيانات
+   const refreshed=await db.auth.refreshSession();
+   if(refreshed.data&&refreshed.data.session)session=refreshed.data.session;
+  }
+  await applySession(session);
  }catch(err){
   showError(err,'تعذر استعادة الجلسة');
   showLogin();
