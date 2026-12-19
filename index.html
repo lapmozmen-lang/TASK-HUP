@@ -172,7 +172,7 @@ td{color:#e5e5e7}
  <div class="login-card">
   <div class="logo">TASK <span>HUB</span></div>
   <div class="demo-label">منصة المهام والمكافآت</div>
-  <h1>ابدأ رحلتك معانا في الربح المجاني</h1>
+  <h1>ابدأ رحلتك معنا</h1>
   <p>سجّل دخولك وتابع مهامك ومكافآتك من مكان واحد.</p>
   <button class="google-btn" id="googleBtn" onclick="googleLogin()"><span class="google-icon">G</span>المتابعة باستخدام Google</button>
   <p class="login-note">يتم تسجيل الدخول عبر حساب Google الخاص بك. لن نطلب منك أي كلمة مرور أو كود تحقق.</p>
@@ -633,7 +633,7 @@ async function googleLogin(){
  const {error}=await db.auth.signInWithOAuth({
   provider:'google',
   options:{
-   redirectTo:window.location.origin+window.location.pathname,
+   redirectTo:window.location.origin+window.location.pathname+(wantsAdminLink()?'?admin':''),
    queryParams:{prompt:'select_account'}
   }
  });
@@ -684,6 +684,12 @@ async function applySession(session){
   showError(err,'تعذر تحميل البيانات من قاعدة البيانات');
  }
  renderIdentity();
+ // رابط الأدمن المختصر: يفتح اللوحة فقط لو الحساب أدمن (والصلاحية الفعلية في Supabase)
+ if(isAdmin&&wantsAdminLink())openAdmin();
+}
+
+function wantsAdminLink(){
+ return new URLSearchParams(window.location.search).has('admin');
 }
 
 function renderIdentity(){
@@ -1174,8 +1180,9 @@ function toggleTask(id){
   const task=taskOf(id);
   if(!task)return;
   const next=task.status==='active'?'paused':'active';
-  const {error}=await db.from(CFG.tables.tasks).update(CFG.toTask({...task,status:next})).eq('id',id);
+  const {data,error}=await db.from(CFG.tables.tasks).update(CFG.toTask({...task,status:next})).eq('id',id).select('id');
   if(error)throw error;
+  if(!data||!data.length)throw new Error('لم يتم التنفيذ: الحساب ليس أدمن في الجلسة الحالية');
   await loadUserData();
   renderAllAdmin();
   renderUser();
@@ -1211,8 +1218,9 @@ function saveTask(event){
   const payload=CFG.toTask({name,category,reward,description,status});
 
   if(id){
-   const {error}=await db.from(CFG.tables.tasks).update(payload).eq('id',id);
+   const {data,error}=await db.from(CFG.tables.tasks).update(payload).eq('id',id).select('id');
    if(error)throw error;
+   if(!data||!data.length)throw new Error('لم يتم التعديل: الحساب ليس أدمن في الجلسة الحالية');
    showToast('تم تعديل المهمة');
   }else{
    const {error}=await db.from(CFG.tables.tasks).insert(payload);
@@ -1244,8 +1252,9 @@ function deleteTask(id){
   const task=taskOf(id);
   if(!task)return;
   if(!confirm('هل أنت متأكد من حذف المهمة: '+task.name+'؟'))return;
-  const {error}=await db.from(CFG.tables.tasks).delete().eq('id',id);
+  const {data,error}=await db.from(CFG.tables.tasks).delete().eq('id',id).select('id');
   if(error)throw error;
+  if(!data||!data.length)throw new Error('لم يتم الحذف: الحساب ليس أدمن في الجلسة الحالية');
   await loadUserData();
   renderAllAdmin();
   renderUser();
