@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TASK HUB | منصة المهام</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+:root{
+ --bg:#0b0c10;--panel:#13151b;--panel2:#1b1e26;
+ --gold:#d8b56a;--gold2:#f0d99c;--text:#f4f4f5;
+ --muted:#9295a1;--border:#292c35;--green:#47c58a;
+ --red:#ef6262;--blue:#6aa9e8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Cairo',sans-serif;min-height:100vh}
+button,input,textarea,select{font-family:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.app{display:none;min-height:100vh}
+.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{width:100%;max-width:430px;background:var(--panel);border:1px solid var(--border);border-radius:24px;padding:35px 27px;text-align:center;box-shadow:0 20px 70px #0007}
+.logo{font-size:30px;font-weight:900;letter-spacing:2px;color:var(--gold)}
+.logo span{color:white}
+.login-card h1{font-size:25px;margin-top:32px}
+.login-card p{color:var(--muted);font-size:13px;margin:9px 0 25px}
+.google-btn{width:100%;background:white;color:#222;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:15px}
+.google-icon{font-size:20px;font-weight:900;color:#4285f4;margin-left:10px}
+.login-note{font-size:11px!important;line-height:2;margin-top:20px!important}
+.demo-label{display:inline-block;color:var(--gold);font-size:11px;border:1px solid #6b5933;padding:4px 12px;border-radius:30px;margin-top:18px}
+
+.sidebar{position:fixed;right:0;top:0;width:245px;height:100vh;background:#101116;border-left:1px solid var(--border);padding:25px 17px;z-index:5}
+.sidebar .logo{font-size:24px;margin:5px 12px 35px}
+.nav-title{font-size:11px;color:#686c78;margin:22px 12px 10px}
+.nav-btn{width:100%;border:0;background:transparent;color:#aeb0b9;text-align:right;padding:12px 13px;border-radius:11px;margin:3px 0;font-size:13px;display:flex;align-items:center;gap:12px}
+.nav-btn:hover,.nav-btn.active{background:#28251e;color:var(--gold)}
+.nav-icon{font-size:17px;width:22px;text-align:center}
+.sidebar-bottom{position:absolute;bottom:22px;right:17px;left:17px}
+.user-mini{background:var(--panel2);padding:12px;border-radius:12px;font-size:12px;display:flex;align-items:center;gap:10px}
+.user-mini>div:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.avatar{width:34px;height:34px;background:#4b3b20;color:var(--gold2);border-radius:50%;display:grid;place-items:center;font-weight:900;flex-shrink:0;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.main{margin-right:245px;padding:30px;max-width:1500px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;gap:15px}
+.topbar h2{font-size:22px}
+.topbar p{color:var(--muted);font-size:12px}
+.status{color:var(--green);font-size:11px;background:#183326;padding:6px 12px;border-radius:20px}
+.welcome{background:linear-gradient(115deg,#292318,#17181c 70%);border:1px solid #59482b;border-radius:20px;padding:26px;margin-bottom:22px}
+.welcome h1{font-size:25px;margin-bottom:7px}
+.welcome p{font-size:13px;color:#b9b5aa}
+.welcome strong{color:var(--gold2)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:27px}
+.stat,.section-card,.task-card,.content-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:19px}
+.stat small{color:var(--muted);font-size:12px}
+.stat h2{font-size:25px;margin-top:8px;color:var(--gold)}
+.section-heading{display:flex;justify-content:space-between;align-items:center;margin:25px 0 15px;gap:10px}
+.section-heading h3{font-size:17px}
+.section-heading button{background:none;border:0;color:var(--gold);font-size:12px}
+.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.section-card{cursor:pointer;transition:.2s}
+.section-card:hover,.task-card:hover{border-color:var(--gold);transform:translateY(-3px)}
+.category-icon{font-size:27px;margin-bottom:12px}
+.section-card h3{font-size:14px;margin-bottom:5px}
+.section-card p{font-size:11px;color:var(--muted)}
+.task-list{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.task-card h3{font-size:15px;margin:10px 0 6px}
+.task-card p{font-size:12px;color:var(--muted);line-height:1.9}
+.task-meta{display:flex;justify-content:space-between;align-items:center;margin-top:17px;gap:10px;flex-wrap:wrap}
+.reward{color:var(--gold);font-weight:800;font-size:14px}
+.primary{border:0;background:var(--gold);color:#17130a;border-radius:9px;padding:9px 17px;font-weight:800;font-size:12px}
+.primary:hover{background:var(--gold2)}
+.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 17px;font-size:12px}
+.danger{background:#3a2023;color:#ff9b9b;border:1px solid #653338;border-radius:9px;padding:8px 13px;font-size:12px}
+.page{display:none}
+.page.active{display:block}
+.category-tag{font-size:11px;color:var(--gold);background:#30291d;padding:5px 10px;border-radius:20px;display:inline-block}
+.empty{padding:35px;text-align:center;color:var(--muted);font-size:13px;line-height:2}
+.balance-card{background:linear-gradient(120deg,#302619,#17181c);border:1px solid #59482b;padding:25px;border-radius:18px;margin-bottom:20px}
+.balance-card h1{font-size:34px;color:var(--gold2);margin-top:8px}
+.profile-row{padding:15px 0;border-bottom:1px solid var(--border);font-size:13px;display:flex;justify-content:space-between;gap:12px}
+.mobile-head,.mobile-nav{display:none}
+.toast{position:fixed;bottom:25px;left:25px;background:#252a32;border:1px solid var(--border);padding:13px 20px;border-radius:12px;z-index:100;font-size:13px;display:none;max-width:90%}
+
+/* ADMIN */
+.admin-app{display:none;min-height:100vh}
+.admin-sidebar{position:fixed;right:0;top:0;width:245px;height:100vh;background:#101116;border-left:1px solid var(--border);padding:25px 17px;z-index:5}
+.admin-sidebar .logo{font-size:24px;margin:5px 12px 12px}
+.admin-label{color:var(--gold);font-size:11px;margin:0 12px 30px}
+.admin-main{margin-right:245px;padding:30px;max-width:1600px}
+.admin-page{display:none}
+.admin-page.active{display:block}
+.admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:25px}
+.admin-stat{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:19px}
+.admin-stat small{color:var(--muted);font-size:12px}
+.admin-stat h2{font-size:25px;color:var(--gold);margin-top:9px}
+.admin-stat .stat-icon{font-size:23px;margin-bottom:10px}
+.admin-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}
+.admin-toolbar h3{font-size:17px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:15px}
+.field label{font-size:12px;color:var(--muted)}
+.field input,.field textarea,.field select{background:#0d0f14;border:1px solid var(--border);border-radius:9px;color:white;padding:12px;width:100%;font-size:13px}
+.field textarea{min-height:95px;resize:vertical}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}
+th,td{padding:14px 12px;text-align:right;border-bottom:1px solid var(--border);vertical-align:middle}
+th{color:var(--muted);font-weight:600;background:#171920}
+td{color:#e5e5e7}
+.table-actions{display:flex;gap:7px;flex-wrap:wrap}
+.status-tag{padding:5px 9px;border-radius:20px;font-size:10px;background:#183326;color:var(--green);display:inline-block}
+.status-tag.off{background:#342c1c;color:var(--gold)}
+.status-tag.review{background:#302b19;color:#f0d99c}
+.status-tag.rejected{background:#3a2023;color:#ff9b9b}
+.notice{background:#30291d;border:1px solid #59482b;padding:13px 16px;border-radius:12px;color:#e5d3a9;font-size:12px;line-height:2;margin-bottom:20px}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#000b;z-index:30;align-items:center;justify-content:center;padding:15px}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:23px;width:100%;max-width:620px;max-height:90vh;overflow:auto}
+.modal h3{margin-bottom:20px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-start;margin-top:15px;flex-wrap:wrap}
+.detail-box{background:#0d0f14;border:1px solid var(--border);padding:16px;border-radius:12px;margin:15px 0;line-height:2;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.big-textarea{width:100%;min-height:180px;background:#0d0f14;border:1px solid var(--border);border-radius:12px;padding:15px;color:white;font-size:14px;resize:vertical;line-height:2}
+.big-textarea::placeholder{color:#737783}
+.admin-mobile-head{display:none}
+
+@media(max-width:950px){
+ .sidebar,.admin-sidebar{width:205px}
+ .main,.admin-main{margin-right:205px;padding:22px}
+ .categories{grid-template-columns:repeat(2,1fr)}
+ .admin-stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:650px){
+ .sidebar,.admin-sidebar{display:none}
+ .main,.admin-main{margin:0;padding:17px 14px 90px}
+ .topbar{margin-bottom:20px}
+ .topbar h2{font-size:18px}
+ .welcome{padding:20px}
+ .welcome h1{font-size:20px}
+ .stats{gap:8px}
+ .stat{padding:12px}
+ .stat h2{font-size:19px}
+ .stat small{font-size:10px}
+ .categories{gap:9px}
+ .section-card{padding:14px}
+ .section-card h3{font-size:12px}
+ .task-list{grid-template-columns:1fr}
+ .mobile-head,.admin-mobile-head{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;border-bottom:1px solid var(--border)}
+ .mobile-head .logo,.admin-mobile-head .logo{font-size:21px}
+ .mobile-nav{display:flex;position:fixed;bottom:0;right:0;left:0;background:#111217;border-top:1px solid var(--border);z-index:10;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom))}
+ .mobile-nav button{background:none;border:0;color:var(--muted);font-size:10px;display:grid;gap:4px;justify-items:center}
+ .mobile-nav button.active{color:var(--gold)}
+ .mobile-nav span{font-size:19px}
+ .admin-stats{gap:8px}
+ .admin-stat{padding:13px}
+ .admin-stat h2{font-size:19px}
+ .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- BOOT (يظهر أثناء استعادة الجلسة) -->
+<div class="login-screen" id="bootScreen">
+ <div class="login-card">
+  <div class="logo">TASK <span>HUB</span></div>
+  <p style="margin-top:25px;margin-bottom:0">جاري التحميل...</p>
+ </div>
+</div>
+
+<!-- LOGIN -->
+<div class="login-screen" id="loginScreen" style="display:none">
+ <div class="login-card">
+  <div class="logo">TASK <span>HUB</span></div>
+  <div class="demo-label">منصة المهام والمكافآت</div>
+  <h1>ابدأ رحلتك معانا في الربح المجاني</h1>
+  <p>سجّل دخولك وتابع مهامك ومكافآتك من مكان واحد.</p>
+  <button class="google-btn" id="googleBtn" onclick="googleLogin()"><span class="google-icon">G</span>المتابعة باستخدام Google</button>
+  <p class="login-note">يتم تسجيل الدخول عبر حساب Google الخاص بك. لن نطلب منك أي كلمة مرور أو كود تحقق.</p>
+ </div>
+</div>
+
+<!-- USER APP -->
+<div class="app" id="app">
+ <div class="mobile-head">
+  <div class="logo">TASK <span>HUB</span></div>
+  <span class="status">● متصل</span>
+ </div>
+ <aside class="sidebar">
+  <div class="logo">TASK <span>HUB</span></div>
+  <div class="nav-title">القائمة الرئيسية</div>
+  <button class="nav-btn active" onclick="go('home')"><span class="nav-icon">⌂</span>الرئيسية</button>
+  <button class="nav-btn" onclick="go('tasks')"><span class="nav-icon">▤</span>المهام المتاحة</button>
+  <button class="nav-btn" onclick="go('wallet')"><span class="nav-icon">◈</span>المحفظة</button>
+  <button class="nav-btn" onclick="go('history')"><span class="nav-icon">◷</span>سجل المهام</button>
+  <div class="nav-title">حسابي</div>
+  <button class="nav-btn" onclick="go('profile')"><span class="nav-icon">♙</span>الملف الشخصي</button>
+  <button class="nav-btn" id="adminEntryBtn" style="display:none" onclick="openAdmin()"><span class="nav-icon">⚙</span>لوحة الإدارة</button>
+  <div class="sidebar-bottom">
+   <div class="user-mini"><div class="avatar" id="userAvatar">U</div><div><b id="userMiniName">مستخدم</b><br><span style="color:var(--muted)" id="userMiniEmail">-</span></div></div>
+   <button class="nav-btn" onclick="logout()" style="margin-top:10px">↪ تسجيل الخروج</button>
+  </div>
+ </aside>
+
+ <main class="main">
+  <div class="topbar">
+   <div><h2 id="pageTitle">الرئيسية</h2><p>أهلاً بك في TASK HUB</p></div>
+   <span class="status">● متصل بقاعدة البيانات</span>
+  </div>
+
+  <section class="page active" id="home">
+   <div class="welcome">
+    <h1 id="welcomeTitle">أهلاً بيك في TASK HUB 👋</h1>
+    <p>ابدأ بإنجاز المهام وتابع <strong>تقدمك ومكافآتك</strong> في مكان واحد.</p>
+   </div>
+   <div class="stats">
+    <div class="stat"><small>رصيدك الحالي</small><h2 id="homeBalance">0.00 ج</h2></div>
+    <div class="stat"><small>مهام مكتملة</small><h2 id="homeCompleted">0</h2></div>
+    <div class="stat"><small>مهام متاحة</small><h2 id="homeAvailable">0</h2></div>
+   </div>
+   <div class="section-heading"><h3>أقسام المهام</h3></div>
+   <div class="categories" id="homeCategories"></div>
+   <div class="section-heading"><h3>المهام المنشورة</h3><button onclick="go('tasks')">عرض كل المهام ←</button></div>
+   <div class="task-list" id="homeTasks"></div>
+  </section>
+
+  <section class="page" id="tasks">
+   <div class="section-heading"><h3>أقسام المهام</h3></div>
+   <div class="categories" id="taskCategories"></div>
+   <div id="categoryResults"></div>
+  </section>
+
+  <section class="page" id="wallet">
+   <div class="balance-card"><small>إجمالي رصيدك</small><h1 id="walletBalance">0.00 EGP</h1><p style="color:var(--muted);font-size:12px;margin-top:8px">الرصيد الناتج عن المهام المقبولة.</p></div>
+   <div class="content-card"><h3>المعاملات المالية</h3><div id="walletTransactions"></div></div>
+  </section>
+
+  <section class="page" id="history">
+   <div class="content-card"><h3>سجل المهام</h3><div id="userHistory"></div></div>
+  </section>
+
+  <section class="page" id="profile">
+   <div class="content-card">
+    <h3 style="margin-bottom:15px">الملف الشخصي</h3>
+    <div class="profile-row"><span>الاسم</span><b id="profileName">-</b></div>
+    <div class="profile-row"><span>البريد الإلكتروني</span><b id="profileEmail">-</b></div>
+    <div class="profile-row"><span>طريقة الدخول</span><b>Google</b></div>
+    <div class="profile-row"><span>حالة الحساب</span><b style="color:var(--green)">نشط</b></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
+     <button class="secondary" onclick="logout()">تسجيل الخروج</button>
+     <button class="primary" id="adminEntryBtn2" style="display:none" onclick="openAdmin()">لوحة الإدارة</button>
+    </div>
+   </div>
+  </section>
+ </main>
+
+ <nav class="mobile-nav">
+  <button class="active" onclick="go('home')"><span>⌂</span>الرئيسية</button>
+  <button onclick="go('tasks')"><span>▤</span>المهام</button>
+  <button onclick="go('wallet')"><span>◈</span>المحفظة</button>
+  <button onclick="go('profile')"><span>♙</span>حسابي</button>
+ </nav>
+</div>
+
+<!-- ADMIN APP -->
+<div class="admin-app" id="adminApp">
+ <div class="admin-mobile-head">
+  <div class="logo">TASK <span>HUB</span></div>
+  <span class="status">لوحة الإدارة</span>
+ </div>
+ <aside class="admin-sidebar">
+  <div class="logo">TASK <span>HUB</span></div>
+  <div class="admin-label">ADMIN CONTROL PANEL</div>
+  <div class="nav-title">الإدارة</div>
+  <button class="nav-btn active" onclick="adminGo('dashboard')"><span class="nav-icon">▦</span>الرئيسية</button>
+  <button class="nav-btn" onclick="adminGo('manageTasks')"><span class="nav-icon">▤</span>إدارة المهام</button>
+  <button class="nav-btn" onclick="adminGo('submissions')"><span class="nav-icon">📨</span>التسليمات</button>
+  <button class="nav-btn" onclick="adminGo('users')"><span class="nav-icon">♙</span>المستخدمون</button>
+  <button class="nav-btn" onclick="adminGo('withdrawals')"><span class="nav-icon">◈</span>طلبات السحب</button>
+  <button class="nav-btn" onclick="adminGo('settings')"><span class="nav-icon">⚙</span>الإعدادات</button>
+  <div class="sidebar-bottom">
+   <div class="user-mini"><div class="avatar" id="adminAvatar">A</div><div><b id="adminMiniName">مدير المنصة</b><br><span style="color:var(--muted)" id="adminMiniEmail">Admin</span></div></div>
+   <button class="nav-btn" onclick="backToSite()" style="margin-top:10px">↩ العودة للموقع</button>
+  </div>
+ </aside>
+
+ <main class="admin-main">
+  <div class="topbar">
+   <div><h2 id="adminTitle">لوحة التحكم</h2><p>إدارة منصة TASK HUB</p></div>
+   <span class="status">● متصل بقاعدة البيانات</span>
+  </div>
+
+  <section class="admin-page active" id="dashboard">
+   <div class="admin-stats">
+    <div class="admin-stat"><div class="stat-icon">📋</div><small>إجمالي المهام</small><h2 id="statTasks">0</h2></div>
+    <div class="admin-stat"><div class="stat-icon">🟢</div><small>المهام النشطة</small><h2 id="statActive">0</h2></div>
+    <div class="admin-stat"><div class="stat-icon">⏳</div><small>قيد التنفيذ</small><h2 id="statProgress">0</h2></div>
+    <div class="admin-stat"><div class="stat-icon">📨</div><small>التسليمات المعلقة</small><h2 id="statSubmissions">0</h2></div>
+   </div>
+   <div class="content-card">
+    <div class="admin-toolbar"><h3>ملخص المهام</h3><button class="primary" onclick="adminGo('manageTasks')">إدارة المهام</button></div>
+    <div id="recentTasks"></div>
+   </div>
+  </section>
+
+  <section class="admin-page" id="manageTasks">
+   <div class="notice">يمكنك إيقاف أي مهمة من هنا. المهمة المتوقفة لن يستطيع مستخدم جديد البدء فيها، لكن من بدأها سابقًا يستطيع إكمالها.</div>
+   <div class="admin-toolbar"><h3>جميع المهام</h3><button class="primary" onclick="openTaskModal()">+ إضافة مهمة جديدة</button></div>
+   <div class="content-card"><div id="adminTasksTable"></div></div>
+  </section>
+
+  <section class="admin-page" id="submissions">
+   <div class="admin-toolbar"><h3>تسليمات المستخدمين</h3></div>
+   <div class="content-card"><div id="submissionsTable"></div></div>
+  </section>
+
+  <section class="admin-page" id="users">
+   <div class="admin-toolbar"><h3>إدارة المستخدمين</h3></div>
+   <div class="content-card"><div id="usersTable"></div></div>
+  </section>
+
+  <section class="admin-page" id="withdrawals">
+   <div class="admin-toolbar"><h3>طلبات السحب</h3></div>
+   <div class="content-card"><div class="empty">لا توجد طلبات سحب حتى الآن.</div></div>
+  </section>
+
+  <section class="admin-page" id="settings">
+   <div class="admin-toolbar"><h3>إعدادات المنصة</h3></div>
+   <div class="content-card">
+    <div class="profile-row"><span>اسم المنصة</span><b>TASK HUB</b></div>
+    <div class="profile-row"><span>العملة</span><b>الجنيه المصري EGP</b></div>
+    <div class="profile-row"><span>تسجيل Google</span><b style="color:var(--green)">مفعل</b></div>
+    <div class="profile-row"><span>قاعدة البيانات</span><b style="color:var(--green)">متصلة (Supabase)</b></div>
+    <div class="profile-row"><span>حفظ المهام والتسليمات</span><b>قاعدة بيانات Supabase</b></div>
+   </div>
+  </section>
+ </main>
+</div>
+
+<!-- ADD / EDIT TASK -->
+<div class="modal-backdrop" id="taskModal">
+ <div class="modal">
+  <h3 id="modalTitle">إضافة مهمة جديدة</h3>
+  <form id="taskForm" onsubmit="saveTask(event)">
+   <input type="hidden" id="taskId">
+   <div class="field"><label>اسم المهمة</label><input id="taskName" required maxlength="80" placeholder="اسم المهمة"></div>
+   <div class="form-grid">
+    <div class="field"><label>القسم</label>
+     <select id="taskCategory" required>
+      <option value="gmail">مهام Gmail</option>
+      <option value="audio">برامج صوتية</option>
+      <option value="mini">مهام مصغرة</option>
+      <option value="whatsapp">تأجير حسابات واتساب</option>
+     </select>
+    </div>
+    <div class="field"><label>المكافأة بالجنيه</label><input id="taskReward" type="number" min="0" max="100000" step="0.01" required placeholder="مثال: 5"></div>
+   </div>
+   <div class="field"><label>وصف المهمة والتعليمات</label><textarea id="taskDescription" required maxlength="2000" placeholder="اكتب تفاصيل المهمة بوضوح..."></textarea></div>
+   <div class="field"><label>حالة المهمة</label>
+    <select id="taskStatus"><option value="active">نشطة - تسمح ببدء المهمة</option><option value="paused">متوقفة - لا تسمح ببدء جديد</option></select>
+   </div>
+   <div class="modal-actions"><button type="submit" class="primary">حفظ المهمة</button><button type="button" class="secondary" onclick="closeTaskModal()">إلغاء</button></div>
+  </form>
+ </div>
+</div>
+
+<!-- USER TASK DETAILS -->
+<div class="modal-backdrop" id="detailModal">
+ <div class="modal">
+  <span class="category-tag" id="detailCategory">القسم</span>
+  <h3 id="detailName" style="margin-top:14px"></h3>
+  <div class="detail-box" id="detailDescription"></div>
+  <div class="task-meta"><span class="reward" id="detailReward"></span><span id="detailStatus"></span></div>
+  <div id="detailAction" style="margin-top:22px"></div>
+  <div class="modal-actions"><button class="secondary" onclick="closeDetailModal()">إغلاق</button></div>
+ </div>
+</div>
+
+<!-- ADMIN SUBMISSION DETAILS -->
+<div class="modal-backdrop" id="submissionModal">
+ <div class="modal">
+  <h3>تفاصيل تسليم المهمة</h3>
+  <div class="profile-row"><span>اسم المستخدم</span><b id="submissionUser"></b></div>
+  <div class="profile-row"><span>البريد الإلكتروني</span><b id="submissionEmail"></b></div>
+  <div class="profile-row"><span>اسم المهمة</span><b id="submissionTask"></b></div>
+  <div class="profile-row"><span>حالة التسليم</span><b id="submissionStatus"></b></div>
+  <label style="display:block;color:var(--muted);font-size:12px;margin-top:18px">النص الذي أرسله المستخدم</label>
+  <div class="detail-box" id="submissionText"></div>
+  <div class="modal-actions">
+   <button class="primary" onclick="copySubmission()">نسخ النص</button>
+   <button class="primary" id="approveButton" onclick="approveCurrentSubmission()">قبول التسليم</button>
+   <button class="danger" id="rejectButton" onclick="openRejectModal()">رفض التسليم</button>
+   <button class="secondary" onclick="closeSubmissionModal()">إغلاق</button>
+  </div>
+ </div>
+</div>
+
+<!-- REJECTION REASON -->
+<div class="modal-backdrop" id="rejectModal">
+ <div class="modal">
+  <h3>رفض التسليم</h3>
+  <p style="font-size:12px;color:var(--muted);margin-bottom:15px">اكتب سبب الرفض حتى يعرف المستخدم ما الذي يحتاج إلى تعديله.</p>
+  <div class="field">
+   <label>سبب الرفض</label>
+   <textarea id="rejectReason" class="big-textarea" style="min-height:120px" maxlength="1500" placeholder="اكتب سبب رفض المهمة هنا..." required></textarea>
+  </div>
+  <div class="modal-actions">
+   <button class="danger" onclick="confirmReject()">تأكيد الرفض</button>
+   <button class="secondary" onclick="closeRejectModal()">إلغاء</button>
+  </div>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =====================================================================
+   1) الإعدادات — لو أسماء الأعمدة أو بارامترات دوال RPC عندك مختلفة
+      عدّلها من هذا المكان فقط ولا تحتاج لتغيير باقي الكود.
+   ===================================================================== */
+const SUPABASE_URL='https://crpqvgaxmzamhcnqbciy.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_VgbtCkHE0otDZj-8qDoSXg_jcgdWXoy';
+
+const CFG={
+ tables:{profiles:'profiles',tasks:'tasks',submissions:'submissions'},
+
+ // قراءة السجلات من قاعدة البيانات (يقبل أكثر من اسم محتمل للعمود)
+ fromTask:r=>({
+  id:r.id,
+  name:r.name??r.title??'',
+  category:r.category??'mini',
+  reward:Number(r.reward??r.reward_amount??0),
+  description:r.description??'',
+  status:r.status??(r.is_active===false?'paused':'active'),
+  createdAt:r.created_at||null
+ }),
+ fromSubmission:r=>({
+  id:r.id,
+  taskId:r.task_id,
+  userId:r.user_id,
+  status:r.status,
+  message:r.message??r.submission_text??r.content??'',
+  rejectionReason:r.rejection_reason??r.reject_reason??r.review_note??'',
+  rewardAmount:Number(r.reward_amount??r.reward??0),
+  startedAt:r.started_at||r.created_at||null,
+  submittedAt:r.submitted_at||null,
+  reviewedAt:r.reviewed_at||null
+ }),
+ fromProfile:r=>({
+  id:r.id,
+  name:r.full_name??r.name??r.display_name??'',
+  email:r.email??'',
+  avatar:r.avatar_url??r.picture??''
+ }),
+
+ // كتابة المهام (إضافة/تعديل) من لوحة الأدمن
+ toTask:t=>({
+  name:t.name,
+  category:t.category,
+  reward:t.reward,
+  description:t.description,
+  status:t.status
+ }),
+
+ // دوال RPC الموجودة بالفعل: الاسم + أسماء البارامترات
+ rpc:{
+  start:{name:'start_task',args:(taskId)=>({p_task_id:taskId})},
+  submit:{name:'submit_task',args:(submissionId,message)=>({p_submission_id:submissionId,p_message:message})},
+  resubmit:{name:'resubmit_task',args:(submissionId,message)=>({p_submission_id:submissionId,p_message:message})},
+  review:{name:'review_submission',args:(submissionId,approve,reason)=>({
+   p_submission_id:submissionId,
+   p_decision:approve?'approved':'rejected',
+   p_reason:approve?null:reason
+  })},
+  balance:{name:'get_my_balance',args:()=>({})}
+ }
+};
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
+ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+});
+
+/* =====================================================================
+   2) الحالة العامة (في الذاكرة فقط — كل البيانات من Supabase)
+   ===================================================================== */
+const categories={
+ gmail:{name:'مهام Gmail',icon:'✉️'},
+ audio:{name:'برامج صوتية',icon:'🎧'},
+ mini:{name:'مهام مصغرة',icon:'⚡'},
+ whatsapp:{name:'تأجير حسابات واتساب',icon:'💬'}
+};
+const STATUS_LABELS={in_progress:'قيد التنفيذ',pending:'قيد المراجعة',approved:'مقبولة',rejected:'مرفوضة'};
+
+let currentUser=null;
+let isAdmin=false;
+let myProfile=null;
+let tasks=[];
+let submissions=[];
+let profiles=[];
+let serverBalance=null;
+let currentTaskId=null;
+let currentSubmissionId=null;
+let busy=false;
+
+/* =====================================================================
+   3) أدوات مساعدة
+   ===================================================================== */
+function escapeHTML(value){
+ return String(value??'').replace(/[&<>"']/g,char=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[char]));
+}
+function showToast(message){
+ const toast=document.getElementById('toast');
+ toast.textContent=message;
+ toast.style.display='block';
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>toast.style.display='none',3500);
+}
+function showError(err,fallback){
+ console.error(err);
+ const msg=err&&err.message?err.message:'';
+ showToast(fallback?(msg?fallback+' — '+msg:fallback):(msg||'حدث خطأ غير متوقع'));
+}
+async function run(fn){
+ if(busy)return;
+ busy=true;
+ try{await fn()}
+ catch(err){showError(err,'تعذر تنفيذ العملية')}
+ finally{busy=false}
+}
+const $=id=>document.getElementById(id);
+const byDateDesc=(a,b)=>new Date(b||0)-new Date(a||0);
+const money=n=>Number(n||0).toFixed(2);
+
+function avatarHTML(name,url){
+ if(url)return `<img src="${escapeHTML(url)}" alt="" referrerpolicy="no-referrer">`;
+ return escapeHTML((name||'U').trim().charAt(0).toUpperCase()||'U');
+}
+function displayName(){
+ const meta=currentUser?.user_metadata||{};
+ return myProfile?.name||meta.full_name||meta.name||(currentUser?.email||'مستخدم').split('@')[0];
+}
+function displayEmail(){return myProfile?.email||currentUser?.email||'-'}
+function displayAvatar(){
+ const meta=currentUser?.user_metadata||{};
+ return myProfile?.avatar||meta.avatar_url||meta.picture||'';
+}
+function profileOf(userId){return profiles.find(p=>p.id===userId)}
+function userLabel(userId){
+ const p=profileOf(userId);
+ if(userId===currentUser?.id)return {name:displayName(),email:displayEmail()};
+ return {name:p?.name||'مستخدم',email:p?.email||'-'};
+}
+function taskOf(id){return tasks.find(t=>t.id===id)}
+function rewardOf(s){return s.rewardAmount||Number(taskOf(s.taskId)?.reward||0)}
+function mySubs(){return submissions.filter(s=>s.userId===currentUser?.id)}
+
+// آخر محاولة للمستخدم على مهمة معينة
+const ACTIVE_STATUSES=['in_progress','pending','rejected'];
+function getLatestAttempt(taskId){
+ const list=mySubs().filter(s=>s.taskId===taskId);
+ // المحاولة النشطة (قيد التنفيذ/المراجعة/المرفوضة) لها الأولوية دائمًا
+ const active=list.find(s=>ACTIVE_STATUSES.includes(s.status));
+ if(active)return active;
+ return list.sort((a,b)=>byDateDesc(a.startedAt,b.startedAt))[0];
+}
+function getBalance(){
+ if(serverBalance!==null&&Number.isFinite(serverBalance))return serverBalance;
+ return mySubs().filter(s=>s.status==='approved').reduce((sum,s)=>sum+rewardOf(s),0);
+}
+function getTaskCounts(taskId){
+ const records=submissions.filter(s=>s.taskId===taskId);
+ return {
+  started:records.length,
+  progress:records.filter(s=>s.status==='in_progress').length,
+  submitted:records.filter(s=>['pending','approved','rejected'].includes(s.status)).length,
+  pending:records.filter(s=>s.status==='pending').length,
+  approved:records.filter(s=>s.status==='approved').length,
+  rejected:records.filter(s=>s.status==='rejected').length
+ };
+}
+function normalizeBalance(data){
+ if(Array.isArray(data))data=data[0];
+ if(data&&typeof data==='object')data=Object.values(data)[0];
+ const n=Number(data);
+ return Number.isFinite(n)?n:null;
+}
+
+/* =====================================================================
+   4) تحميل البيانات من Supabase
+   ===================================================================== */
+async function loadUserData(){
+ const subsQuery=db.from(CFG.tables.submissions).select('*');
+ if(!isAdmin)subsQuery.eq('user_id',currentUser.id);
+
+ const [tasksRes,subsRes,balRes]=await Promise.all([
+  db.from(CFG.tables.tasks).select('*'),
+  subsQuery,
+  db.rpc(CFG.rpc.balance.name,CFG.rpc.balance.args())
+ ]);
+
+ if(tasksRes.error)throw tasksRes.error;
+ if(subsRes.error)throw subsRes.error;
+
+ tasks=(tasksRes.data||[]).map(CFG.fromTask).sort((a,b)=>byDateDesc(a.createdAt,b.createdAt));
+ submissions=(subsRes.data||[]).map(CFG.fromSubmission);
+ serverBalance=balRes.error?null:normalizeBalance(balRes.data);
+ if(balRes.error)console.warn('get_my_balance:',balRes.error.message);
+}
+
+async function loadProfiles(){
+ // المستخدم العادي يرى ملفه فقط (RLS)، والأدمن يرى الجميع
+ const {data,error}=await db.from(CFG.tables.profiles).select('*');
+ if(error){console.warn('profiles:',error.message);profiles=[];return}
+ profiles=(data||[]).map(CFG.fromProfile);
+ myProfile=profiles.find(p=>p.id===currentUser.id)||null;
+}
+
+async function refreshAll(){
+ await loadProfiles();
+ await loadUserData();
+ renderUser();
+ if(isAdmin)renderAllAdmin();
+}
+
+/* =====================================================================
+   5) تسجيل الدخول والجلسة
+   ===================================================================== */
+async function googleLogin(){
+ const btn=$('googleBtn');
+ btn.disabled=true;
+ const {error}=await db.auth.signInWithOAuth({
+  provider:'google',
+  options:{
+   redirectTo:window.location.origin+window.location.pathname,
+   queryParams:{prompt:'select_account'}
+  }
+ });
+ if(error){
+  btn.disabled=false;
+  showError(error,'تعذر بدء تسجيل الدخول بحساب Google');
+ }
+}
+
+async function logout(){
+ const {error}=await db.auth.signOut();
+ if(error)showError(error,'تعذر تسجيل الخروج');
+ // الواجهة تتحدث من onAuthStateChange
+}
+
+function showLogin(){
+ $('bootScreen').style.display='none';
+ $('app').style.display='none';
+ $('adminApp').style.display='none';
+ $('loginScreen').style.display='flex';
+ $('googleBtn').disabled=false;
+}
+
+async function applySession(session){
+ if(!session||!session.user){
+  currentUser=null;isAdmin=false;myProfile=null;
+  tasks=[];submissions=[];profiles=[];serverBalance=null;
+  showLogin();
+  return;
+ }
+ // نفس المستخدم (تجديد توكن مثلًا): لا نعيد تحميل الواجهة
+ if(currentUser&&currentUser.id===session.user.id){
+  currentUser=session.user;
+  return;
+ }
+ currentUser=session.user;
+ isAdmin=currentUser.app_metadata?.role==='admin';
+
+ $('bootScreen').style.display='none';
+ $('loginScreen').style.display='none';
+ $('adminApp').style.display='none';
+ $('app').style.display='block';
+ go('home');
+
+ try{
+  await refreshAll();
+ }catch(err){
+  showError(err,'تعذر تحميل البيانات من قاعدة البيانات');
+ }
+ renderIdentity();
+}
+
+function renderIdentity(){
+ const name=displayName(),email=displayEmail(),avatar=displayAvatar();
+ $('userMiniName').textContent=name;
+ $('userMiniEmail').textContent=email;
+ $('userAvatar').innerHTML=avatarHTML(name,avatar);
+ $('adminMiniName').textContent=name;
+ $('adminMiniEmail').textContent=email;
+ $('adminAvatar').innerHTML=avatarHTML(name,avatar);
+ $('profileName').textContent=name;
+ $('profileEmail').textContent=email;
+ $('welcomeTitle').textContent='أهلاً بيك يا '+name.split(' ')[0]+' 👋';
+ $('adminEntryBtn').style.display=isAdmin?'flex':'none';
+ $('adminEntryBtn2').style.display=isAdmin?'inline-block':'none';
+}
+
+/* =====================================================================
+   6) واجهة المستخدم
+   ===================================================================== */
+function go(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ $(id).classList.add('active');
+ $('pageTitle').textContent={
+  home:'الرئيسية',tasks:'المهام المتاحة',wallet:'المحفظة',
+  history:'سجل المهام',profile:'الملف الشخصي'
+ }[id];
+ document.querySelectorAll('.sidebar .nav-btn,.mobile-nav button').forEach(b=>b.classList.remove('active'));
+ document.querySelectorAll(`[onclick="go('${id}')"]`).forEach(b=>b.classList.add('active'));
+ if(id==='wallet')renderWallet();
+ if(id==='history')renderHistory();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function categoryCards(){
+ return Object.entries(categories).map(([key,c])=>`
+  <div class="section-card" onclick="showCategory('${key}')">
+   <div class="category-icon">${c.icon}</div>
+   <h3>${c.name}</h3>
+   <p>عرض المهام في هذا القسم</p>
+  </div>`).join('');
+}
+
+function taskCard(task){
+ const record=getLatestAttempt(task.id);
+ let buttonText='عرض المهمة';
+ if(record?.status==='in_progress')buttonText='استكمال المهمة';
+ if(record?.status==='pending')buttonText='تم إرسال التسليم';
+ if(record?.status==='approved')buttonText='تم قبول المهمة';
+ if(record?.status==='rejected')buttonText='تعديل التسليم';
+ if(record?.status==='approved'&&task.status==='active')buttonText='تم القبول - ابدأ من جديد';
+
+ return `
+ <div class="task-card">
+  <span class="category-tag">${categories[task.category]?.name||'مهمة'}</span>
+  <h3>${escapeHTML(task.name)}</h3>
+  <p>${escapeHTML(task.description).slice(0,130)}${task.description.length>130?'...':''}</p>
+  <div class="task-meta">
+   <span class="reward">${money(task.reward)} ج</span>
+   <button class="primary" onclick="openTaskDetails('${escapeHTML(task.id)}')">${buttonText}</button>
+  </div>
+ </div>`;
+}
+
+function renderUser(){
+ const activeTasks=tasks.filter(t=>t.status==='active');
+ $('homeCategories').innerHTML=categoryCards();
+ $('taskCategories').innerHTML=categoryCards();
+ $('homeAvailable').textContent=activeTasks.length;
+ $('homeCompleted').textContent=mySubs().filter(s=>s.status==='approved').length;
+ $('homeBalance').textContent=money(getBalance())+' ج';
+
+ $('homeTasks').innerHTML=activeTasks.length
+  ?activeTasks.slice(0,4).map(taskCard).join('')
+  :'<div class="content-card empty" style="grid-column:1/-1">لا توجد مهام منشورة حتى الآن.</div>';
+
+ renderHistory();
+ renderWallet();
+ renderIdentity();
+}
+
+function showCategory(key){
+ go('tasks');
+ const c=categories[key];
+ const filtered=tasks.filter(t=>t.category===key&&t.status==='active');
+ $('categoryResults').innerHTML=`
+  <div class="section-heading"><h3>${c.icon} ${c.name}</h3></div>
+  <div class="task-list">
+   ${filtered.length?filtered.map(taskCard).join(''):
+    '<div class="content-card empty" style="grid-column:1/-1">لا توجد مهام متاحة في هذا القسم حاليًا.</div>'}
+  </div>`;
+}
+
+function startNewButton(task){
+ return task.status==='active'
+  ?`<div class="notice">ابدأ المهمة أولًا. بعد تنفيذها سيظهر لك مربع واحد لكتابة تفاصيل التسليم.</div><button class="primary" onclick="beginTask('${escapeHTML(task.id)}')">ابدأ المهمة</button>`
+  :'<div class="notice">هذه المهمة متوقفة حاليًا ولا يمكن البدء فيها.</div>';
+}
+
+function openTaskDetails(id){
+ const task=taskOf(id);
+ if(!task)return;
+ currentTaskId=id;
+ const record=getLatestAttempt(id);
+ const safeId=escapeHTML(id);
+
+ $('detailCategory').textContent=categories[task.category]?.name||'مهمة';
+ $('detailName').textContent=task.name;
+ $('detailDescription').textContent=task.description;
+ $('detailReward').textContent=money(task.reward)+' جنيه';
+
+ const action=$('detailAction');
+
+ if(record?.status==='pending'){
+  $('detailStatus').innerHTML='<span class="status-tag review">قيد المراجعة</span>';
+  action.innerHTML=`<div class="notice">تم استلام تسليمك بنجاح. انتظر مراجعة الإدارة.</div>`;
+ }else if(record?.status==='approved'){
+  $('detailStatus').innerHTML='<span class="status-tag">تم القبول</span>';
+  action.innerHTML=`<div class="notice">تم قبول تسليمك! تمت إضافة مكافأة ${money(rewardOf(record))} جنيه إلى رصيدك.</div>
+   ${task.status==='active'?`<div class="notice">يمكنك تنفيذ هذه المهمة مرة أخرى، وستُنشأ محاولة جديدة مستقلة بمكافأة جديدة.</div><button class="primary" onclick="beginTask('${safeId}')">ابدأ محاولة جديدة</button>`:''}`;
+ }else if(record?.status==='rejected'){
+  $('detailStatus').innerHTML='<span class="status-tag rejected">تم رفض التسليم</span>';
+  action.innerHTML=`
+   <div class="notice" style="background:#3a2023;border-color:#653338;color:#ffb1b1">
+    <b>سبب الرفض:</b><br>${escapeHTML(record.rejectionReason||'يرجى مراجعة تفاصيل المهمة.')}
+   </div>
+   <div class="field">
+    <label>عدّل التسليم واكتبه من جديد</label>
+    <textarea id="submissionMessage" class="big-textarea" maxlength="5000" placeholder="عدّل النص واكتب التفاصيل هنا...">${escapeHTML(record.message||'')}</textarea>
+   </div>
+   <button class="primary" onclick="resubmitTask('${safeId}')">إعادة إرسال التسليم</button>`;
+ }else if(record?.status==='in_progress'){
+  $('detailStatus').innerHTML='<span class="status-tag review">قيد التنفيذ</span>';
+  action.innerHTML=`
+   <div class="notice">أنت بدأت هذه المهمة بالفعل. بعد الانتهاء اكتب تفاصيل التسليم في البوكس التالي.</div>
+   <div class="field">
+    <label>تفاصيل تسليم المهمة</label>
+    <textarea id="submissionMessage" class="big-textarea" maxlength="5000" placeholder="اكتب هنا كل التفاصيل التي تريد إرسالها بخصوص المهمة..."></textarea>
+   </div>
+   <div class="notice">لا تكتب كلمات مرور أو أكواد تحقق أو بيانات دخول شخصية في هذا المربع.</div>
+   <button class="primary" onclick="submitTask('${safeId}')">إرسال التسليم</button>`;
+ }else{
+  $('detailStatus').innerHTML=task.status==='active'
+   ?'<span class="status-tag">متاحة</span>'
+   :'<span class="status-tag off">متوقفة</span>';
+  action.innerHTML=startNewButton(task);
+ }
+
+ $('detailModal').style.display='flex';
+}
+
+function closeDetailModal(){
+ $('detailModal').style.display='none';
+ currentTaskId=null;
+}
+
+function beginTask(id){
+ run(async()=>{
+  const task=taskOf(id);
+  if(!task||task.status!=='active'){
+   showToast('المهمة متوقفة حاليًا');
+   closeDetailModal();
+   return;
+  }
+  const latest=getLatestAttempt(id);
+  if(latest&&ACTIVE_STATUSES.includes(latest.status)){
+   openTaskDetails(id);
+   showToast('لديك محاولة قائمة على هذه المهمة بالفعل');
+   return;
+  }
+  const {error}=await db.rpc(CFG.rpc.start.name,CFG.rpc.start.args(id));
+  if(error)throw error;
+  await loadUserData();
+  renderUser();
+  if(isAdmin)renderAllAdmin();
+  openTaskDetails(id);
+  showToast('تم بدء المهمة بنجاح');
+ });
+}
+
+function submitTask(id){
+ run(async()=>{
+  const record=getLatestAttempt(id);
+  const message=$('submissionMessage')?.value.trim();
+  if(!record||record.status!=='in_progress'){
+   showToast('لا توجد مهمة قيد التنفيذ');
+   return;
+  }
+  if(!message){
+   showToast('اكتب تفاصيل التسليم أولًا');
+   return;
+  }
+  if(!confirm('هل تريد إرسال التسليم للمراجعة؟'))return;
+
+  const {error}=await db.rpc(CFG.rpc.submit.name,CFG.rpc.submit.args(record.id,message));
+  if(error)throw error;
+  closeDetailModal();
+  await loadUserData();
+  renderUser();
+  if(isAdmin)renderAllAdmin();
+  showToast('تم إرسال المهمة للمراجعة بنجاح');
+ });
+}
+
+function resubmitTask(id){
+ run(async()=>{
+  const record=getLatestAttempt(id);
+  const message=$('submissionMessage')?.value.trim();
+  if(!record||record.status!=='rejected')return;
+  if(!message){
+   showToast('اكتب التعديل قبل الإرسال');
+   return;
+  }
+  if(!confirm('هل تريد إرسال التعديل للمراجعة؟'))return;
+
+  const {error}=await db.rpc(CFG.rpc.resubmit.name,CFG.rpc.resubmit.args(record.id,message));
+  if(error)throw error;
+  closeDetailModal();
+  await loadUserData();
+  renderUser();
+  if(isAdmin)renderAllAdmin();
+  showToast('تم إرسال التعديل للمراجعة');
+ });
+}
+
+function renderHistory(){
+ const list=[...mySubs()].sort((a,b)=>byDateDesc(a.startedAt,b.startedAt));
+ const box=$('userHistory');
+ if(!list.length){
+  box.innerHTML='<div class="empty">لم تبدأ أي مهام حتى الآن.</div>';
+  return;
+ }
+ box.innerHTML=`<div class="table-wrap"><table>
+ <thead><tr><th>المهمة</th><th>الحالة</th><th>تاريخ البدء</th><th>التفاصيل</th></tr></thead>
+ <tbody>${list.map(s=>{
+  const task=taskOf(s.taskId);
+  const label=STATUS_LABELS[s.status]||s.status;
+  const cls=s.status==='approved'?'':s.status==='rejected'?'rejected':'review';
+  return `<tr>
+   <td>${escapeHTML(task?.name||'مهمة غير متاحة')}</td>
+   <td><span class="status-tag ${cls}">${label}</span></td>
+   <td>${s.startedAt?new Date(s.startedAt).toLocaleDateString('ar-EG'):'-'}</td>
+   <td>${task?`<button class="secondary" onclick="openTaskDetails('${escapeHTML(s.taskId)}')">عرض</button>`:'-'}</td>
+  </tr>`;
+ }).join('')}</tbody></table></div>`;
+}
+
+function renderWallet(){
+ $('walletBalance').textContent=money(getBalance())+' EGP';
+ const approved=mySubs().filter(s=>s.status==='approved').sort((a,b)=>byDateDesc(a.reviewedAt,b.reviewedAt));
+
+ $('walletTransactions').innerHTML=approved.length?`
+ <div class="table-wrap"><table>
+ <thead><tr><th>المهمة</th><th>المكافأة</th><th>تاريخ القبول</th><th>الحالة</th></tr></thead>
+ <tbody>${approved.map(s=>{
+  const task=taskOf(s.taskId);
+  return `<tr>
+   <td>${escapeHTML(task?.name||'مهمة غير متاحة')}</td>
+   <td style="color:var(--green);font-weight:800">+${money(rewardOf(s))} ج</td>
+   <td>${s.reviewedAt?new Date(s.reviewedAt).toLocaleDateString('ar-EG'):'-'}</td>
+   <td><span class="status-tag">تمت الإضافة</span></td>
+  </tr>`;
+ }).join('')}</tbody></table></div>`:
+ '<div class="empty">لا توجد مكافآت مضافة حتى الآن. ستظهر هنا بعد قبول المهام.</div>';
+}
+
+/* =====================================================================
+   7) لوحة الأدمن
+   ===================================================================== */
+function openAdmin(){
+ if(!isAdmin){showToast('غير مصرح لك بالدخول إلى لوحة الإدارة');return}
+ $('app').style.display='none';
+ $('adminApp').style.display='block';
+ adminGo('dashboard');
+ run(async()=>{await refreshAll()});
+}
+function backToSite(){
+ $('adminApp').style.display='none';
+ $('app').style.display='block';
+ go('home');
+}
+
+function adminGo(id){
+ if(!isAdmin)return;
+ document.querySelectorAll('.admin-page').forEach(p=>p.classList.remove('active'));
+ $(id).classList.add('active');
+ document.querySelectorAll('.admin-sidebar .nav-btn').forEach(b=>b.classList.remove('active'));
+ document.querySelectorAll(`.admin-sidebar [onclick="adminGo('${id}')"]`).forEach(b=>b.classList.add('active'));
+
+ const titles={
+  dashboard:'لوحة التحكم',manageTasks:'إدارة المهام',
+  submissions:'تسليمات المستخدمين',users:'المستخدمون',
+  withdrawals:'طلبات السحب',settings:'الإعدادات'
+ };
+ $('adminTitle').textContent=titles[id];
+
+ if(id==='dashboard')renderDashboard();
+ if(id==='manageTasks')renderAdminTasks();
+ if(id==='submissions')renderSubmissions();
+ if(id==='users')renderUsers();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderDashboard(){
+ $('statTasks').textContent=tasks.length;
+ $('statActive').textContent=tasks.filter(t=>t.status==='active').length;
+ $('statProgress').textContent=submissions.filter(s=>s.status==='in_progress').length;
+ $('statSubmissions').textContent=submissions.filter(s=>s.status==='pending').length;
+
+ const recent=tasks.slice(0,5);
+ $('recentTasks').innerHTML=recent.length?`
+ <div class="table-wrap"><table>
+ <thead><tr><th>المهمة</th><th>القسم</th><th>بدأوا</th><th>قيد التنفيذ</th><th>التسليمات</th></tr></thead>
+ <tbody>${recent.map(t=>{
+  const c=getTaskCounts(t.id);
+  return `<tr><td>${escapeHTML(t.name)}</td><td>${categories[t.category]?.name||'-'}</td><td>${c.started}</td><td>${c.progress}</td><td>${c.submitted}</td></tr>`;
+ }).join('')}</tbody></table></div>`:
+ '<div class="empty">لم تتم إضافة أي مهام بعد.</div>';
+}
+
+function renderAdminTasks(){
+ $('adminTasksTable').innerHTML=tasks.length?`
+ <div class="table-wrap"><table>
+ <thead><tr><th>اسم المهمة</th><th>القسم</th><th>المكافأة</th><th>بدأوا</th><th>قيد التنفيذ</th><th>التسليمات</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+ <tbody>${tasks.map(t=>{
+  const c=getTaskCounts(t.id);
+  const sid=escapeHTML(t.id);
+  return `<tr>
+   <td>${escapeHTML(t.name)}</td><td>${categories[t.category]?.name||'-'}</td>
+   <td>${money(t.reward)} ج</td><td>${c.started}</td><td>${c.progress}</td><td>${c.submitted}</td>
+   <td>${t.status==='active'?'<span class="status-tag">نشطة</span>':'<span class="status-tag off">متوقفة</span>'}</td>
+   <td><div class="table-actions">
+    <button class="secondary" onclick="toggleTask('${sid}')">${t.status==='active'?'إيقاف':'تشغيل'}</button>
+    <button class="secondary" onclick="editTask('${sid}')">تعديل</button>
+    <button class="danger" onclick="deleteTask('${sid}')">حذف</button>
+   </div></td>
+  </tr>`;
+ }).join('')}</tbody></table></div>`:
+ '<div class="empty">لا توجد مهام حتى الآن. اضغط على إضافة مهمة جديدة للبدء.</div>';
+}
+
+function renderSubmissions(){
+ const list=[...submissions].sort((a,b)=>byDateDesc(a.submittedAt||a.startedAt,b.submittedAt||b.startedAt));
+ $('submissionsTable').innerHTML=list.length?`
+ <div class="table-wrap"><table>
+ <thead><tr><th>المهمة</th><th>المستخدم</th><th>الحالة</th><th>المكافأة</th><th>تاريخ التسليم</th><th>الإجراءات</th></tr></thead>
+ <tbody>${list.map(s=>{
+  const task=taskOf(s.taskId);
+  const u=userLabel(s.userId);
+  const cls=s.status==='approved'?'':s.status==='rejected'?'rejected':'review';
+  return `<tr>
+   <td>${escapeHTML(task?.name||'مهمة محذوفة')}</td>
+   <td>${escapeHTML(u.name)}<br><span style="color:var(--muted)">${escapeHTML(u.email)}</span></td>
+   <td><span class="status-tag ${cls}">${STATUS_LABELS[s.status]||escapeHTML(s.status)}</span></td>
+   <td>${money(rewardOf(s))} ج</td>
+   <td>${s.submittedAt?new Date(s.submittedAt).toLocaleString('ar-EG'):'-'}</td>
+   <td><button class="secondary" onclick="viewSubmission('${escapeHTML(s.id)}')">عرض المهمة</button></td>
+  </tr>`;
+ }).join('')}</tbody></table></div>`:
+ '<div class="empty">لا توجد تسليمات حتى الآن.</div>';
+}
+
+function renderUsers(){
+ const rows=profiles.map(p=>{
+  const mine=submissions.filter(s=>s.userId===p.id);
+  const approved=mine.filter(s=>s.status==='approved');
+  return {
+   p,
+   total:mine.length,
+   approved:approved.length,
+   balance:approved.reduce((sum,s)=>sum+rewardOf(s),0)
+  };
+ }).sort((a,b)=>b.balance-a.balance);
+
+ $('usersTable').innerHTML=rows.length?`
+ <div class="notice">الرصيد = مجموع مكافآت التسليمات المقبولة لكل مستخدم.</div>
+ <div class="table-wrap"><table>
+ <thead><tr><th>المستخدم</th><th>البريد الإلكتروني</th><th>إجمالي المحاولات</th><th>المقبولة</th><th>الرصيد</th><th>الحالة</th></tr></thead>
+ <tbody>${rows.map(r=>`<tr>
+  <td>${escapeHTML(r.p.name||'مستخدم')}</td>
+  <td>${escapeHTML(r.p.email||'-')}</td>
+  <td>${r.total}</td>
+  <td>${r.approved}</td>
+  <td style="color:var(--green);font-weight:800">${money(r.balance)} ج</td>
+  <td><span class="status-tag">نشط</span></td>
+ </tr>`).join('')}</tbody></table></div>`:
+ '<div class="empty">لا يوجد مستخدمون مسجلون حتى الآن.</div>';
+}
+
+function viewSubmission(id){
+ const s=submissions.find(x=>x.id===id);
+ if(!s)return;
+ currentSubmissionId=id;
+ const task=taskOf(s.taskId);
+ const u=userLabel(s.userId);
+
+ $('submissionUser').textContent=u.name;
+ $('submissionEmail').textContent=u.email;
+ $('submissionTask').textContent=task?.name||'مهمة محذوفة';
+ $('submissionStatus').textContent=STATUS_LABELS[s.status]||s.status;
+ $('submissionText').textContent=s.message||'لم يرسل المستخدم تسليمًا بعد.';
+
+ const canReview=s.status==='pending';
+ $('approveButton').style.display=canReview?'inline-block':'none';
+ $('rejectButton').style.display=canReview?'inline-block':'none';
+
+ $('submissionModal').style.display='flex';
+}
+
+function closeSubmissionModal(){
+ $('submissionModal').style.display='none';
+ currentSubmissionId=null;
+}
+
+async function copySubmission(){
+ const s=submissions.find(x=>x.id===currentSubmissionId);
+ if(!s)return;
+ try{
+  await navigator.clipboard.writeText(s.message||'');
+  showToast('تم نسخ نص التسليم');
+ }catch(e){
+  const area=document.createElement('textarea');
+  area.value=s.message||'';
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand('copy');
+  area.remove();
+  showToast('تم نسخ نص التسليم');
+ }
+}
+
+function approveCurrentSubmission(){
+ run(async()=>{
+  const s=submissions.find(x=>x.id===currentSubmissionId);
+  if(!s||s.status!=='pending')return;
+  if(!confirm('هل أنت متأكد من قبول التسليم وإضافة المكافأة إلى رصيد المستخدم؟'))return;
+
+  // المكافأة تضاف مرة واحدة فقط داخل دالة review_submission في قاعدة البيانات
+  const {error}=await db.rpc(CFG.rpc.review.name,CFG.rpc.review.args(s.id,true,null));
+  if(error)throw error;
+  closeSubmissionModal();
+  await loadUserData();
+  renderAllAdmin();
+  renderUser();
+  showToast('تم قبول المهمة وإضافة المكافأة لرصيد المستخدم');
+ });
+}
+
+function openRejectModal(){
+ const s=submissions.find(x=>x.id===currentSubmissionId);
+ if(!s||s.status!=='pending')return;
+ $('rejectReason').value='';
+ $('rejectModal').style.display='flex';
+}
+function closeRejectModal(){
+ $('rejectModal').style.display='none';
+}
+
+function confirmReject(){
+ run(async()=>{
+  const s=submissions.find(x=>x.id===currentSubmissionId);
+  const reason=$('rejectReason').value.trim();
+  if(!s||s.status!=='pending')return;
+  if(!reason){
+   showToast('اكتب سبب الرفض أولًا');
+   return;
+  }
+  const {error}=await db.rpc(CFG.rpc.review.name,CFG.rpc.review.args(s.id,false,reason));
+  if(error)throw error;
+  closeRejectModal();
+  closeSubmissionModal();
+  await loadUserData();
+  renderAllAdmin();
+  renderUser();
+  showToast('تم رفض التسليم وإرسال السبب للمستخدم');
+ });
+}
+
+function renderAllAdmin(){
+ renderDashboard();
+ renderAdminTasks();
+ renderSubmissions();
+ renderUsers();
+}
+
+function toggleTask(id){
+ run(async()=>{
+  const task=taskOf(id);
+  if(!task)return;
+  const next=task.status==='active'?'paused':'active';
+  const {error}=await db.from(CFG.tables.tasks).update(CFG.toTask({...task,status:next})).eq('id',id);
+  if(error)throw error;
+  await loadUserData();
+  renderAllAdmin();
+  renderUser();
+  showToast(next==='active'?'تم تشغيل المهمة':'تم إيقاف المهمة');
+ });
+}
+
+function openTaskModal(){
+ $('taskForm').reset();
+ $('taskId').value='';
+ $('modalTitle').textContent='إضافة مهمة جديدة';
+ $('taskStatus').value='active';
+ $('taskModal').style.display='flex';
+}
+function closeTaskModal(){
+ $('taskModal').style.display='none';
+}
+
+function saveTask(event){
+ event.preventDefault();
+ run(async()=>{
+  const id=$('taskId').value;
+  const name=$('taskName').value.trim();
+  const category=$('taskCategory').value;
+  const reward=Number($('taskReward').value);
+  const description=$('taskDescription').value.trim();
+  const status=$('taskStatus').value;
+
+  if(!name||!description||!Number.isFinite(reward)||reward<0){
+   showToast('راجع البيانات المدخلة');
+   return;
+  }
+  const payload=CFG.toTask({name,category,reward,description,status});
+
+  if(id){
+   const {error}=await db.from(CFG.tables.tasks).update(payload).eq('id',id);
+   if(error)throw error;
+   showToast('تم تعديل المهمة');
+  }else{
+   const {error}=await db.from(CFG.tables.tasks).insert(payload);
+   if(error)throw error;
+   showToast('تمت إضافة المهمة بنجاح');
+  }
+  closeTaskModal();
+  await loadUserData();
+  renderAllAdmin();
+  renderUser();
+ });
+}
+
+function editTask(id){
+ const task=taskOf(id);
+ if(!task)return;
+ $('taskId').value=task.id;
+ $('taskName').value=task.name;
+ $('taskCategory').value=task.category;
+ $('taskReward').value=task.reward;
+ $('taskDescription').value=task.description;
+ $('taskStatus').value=task.status;
+ $('modalTitle').textContent='تعديل المهمة';
+ $('taskModal').style.display='flex';
+}
+
+function deleteTask(id){
+ run(async()=>{
+  const task=taskOf(id);
+  if(!task)return;
+  if(!confirm('هل أنت متأكد من حذف المهمة: '+task.name+'؟'))return;
+  const {error}=await db.from(CFG.tables.tasks).delete().eq('id',id);
+  if(error)throw error;
+  await loadUserData();
+  renderAllAdmin();
+  renderUser();
+  showToast('تم حذف المهمة');
+ });
+}
+
+/* إغلاق النوافذ بالضغط خارجها */
+$('taskModal').addEventListener('click',function(e){if(e.target===this)closeTaskModal()});
+$('detailModal').addEventListener('click',function(e){if(e.target===this)closeDetailModal()});
+$('submissionModal').addEventListener('click',function(e){if(e.target===this)closeSubmissionModal()});
+$('rejectModal').addEventListener('click',function(e){if(e.target===this)closeRejectModal()});
+
+/* =====================================================================
+   8) التشغيل: استعادة الجلسة + متابعة تغيّرها
+   ===================================================================== */
+db.auth.onAuthStateChange((event,session)=>{
+ // لا ننتظر استدعاءات Supabase داخل هذا الـ callback لتجنب التعليق
+ setTimeout(()=>applySession(session),0);
+});
+
+(async function initialize(){
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  await applySession(data.session);
+ }catch(err){
+  showError(err,'تعذر استعادة الجلسة');
+  showLogin();
+ }
+})();
+</script>
+</body>
+</html>
