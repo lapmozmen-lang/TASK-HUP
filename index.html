@@ -335,7 +335,7 @@ td{color:#e5e5e7}
   <section class="admin-page" id="staff">
    <div class="admin-toolbar"><h3>الفريق والصلاحيات</h3></div>
    <div class="notice">
-    هنا تقدر تعيّن مشرفين بصلاحيات محدودة. قبول ورفض التسليمات وإدارة الفريق متاحين للأدمن الرئيسي فقط.<br>
+    هنا تقدر تعيّن مشرفين بصلاحيات محدودة. إدارة الفريق والإعدادات للأدمن الرئيسي فقط، أما قبول ورفض التسليمات فتقدر تديه لأي مشرف من خانة «قبول ورفض التسليمات».<br>
     الشخص لازم يكون سجّل دخول للموقع مرة واحدة على الأقل، وبعد تعديل صلاحياته لازم يعمل تسجيل خروج ودخول عشان تتفعّل.
    </div>
    <div class="content-card" style="margin-bottom:20px">
@@ -348,6 +348,7 @@ td{color:#e5e5e7}
     <div id="staffPerms"></div>
     <div class="modal-actions">
      <button class="primary" onclick="saveStaff()">حفظ الصلاحيات</button>
+     <button class="secondary" onclick="selectAllPerms()">تحديد الكل</button>
      <button class="secondary" onclick="resetStaffForm()">مسح</button>
     </div>
    </div>
@@ -1213,7 +1214,7 @@ function viewSubmission(id){
  $('submissionStatus').textContent=STATUS_LABELS[s.status]||s.status;
  $('submissionText').textContent=s.message||'لم يرسل المستخدم تسليمًا بعد.';
 
- const canReview=isFullAdmin&&s.status==='pending';
+ const canReview=can('review')&&s.status==='pending';
  $('approveButton').style.display=canReview?'inline-block':'none';
  $('rejectButton').style.display=canReview?'inline-block':'none';
 
@@ -1243,7 +1244,7 @@ async function copySubmission(){
 }
 
 function approveCurrentSubmission(){
- if(!isFullAdmin){showToast('قبول التسليمات للأدمن الرئيسي فقط');return}
+ if(!can('review')){showToast('ليس لديك صلاحية قبول التسليمات');return}
  run(async()=>{
   const s=submissions.find(x=>x.id===currentSubmissionId);
   if(!s||s.status!=='pending')return;
@@ -1271,7 +1272,7 @@ function closeRejectModal(){
 }
 
 function confirmReject(){
- if(!isFullAdmin){showToast('رفض التسليمات للأدمن الرئيسي فقط');return}
+ if(!can('review')){showToast('ليس لديك صلاحية رفض التسليمات');return}
  run(async()=>{
   const s=submissions.find(x=>x.id===currentSubmissionId);
   const reason=$('rejectReason').value.trim();
@@ -1389,13 +1390,15 @@ function deleteTask(id){
 const STAFF_PERMS=[
  {key:'tasks',label:'إدارة المهام (إضافة / تعديل / حذف / إيقاف)'},
  {key:'view_submissions',label:'مشاهدة التسليمات والمحاولات (بدون قبول أو رفض)'},
- {key:'view_users',label:'مشاهدة المستخدمين'}
+ {key:'view_users',label:'مشاهدة المستخدمين'},
+ {key:'review',label:'قبول ورفض التسليمات (القبول يضيف المكافأة لرصيد المستخدم)'}
 ];
-const PERM_LABELS={tasks:'إدارة المهام',view_submissions:'مشاهدة التسليمات',view_users:'مشاهدة المستخدمين'};
+const PERM_LABELS={tasks:'إدارة المهام',view_submissions:'مشاهدة التسليمات',view_users:'مشاهدة المستخدمين',review:'قبول ورفض التسليمات'};
 
 function can(p){
  if(isFullAdmin)return true;
- if(p==='owner'||p==='staff'||p==='review')return false;
+ if(p==='owner'||p==='staff')return false;
+ if(p==='view_submissions'&&perms.includes('review'))return true; // من يقبل/يرفض لازم يشوف التسليمات
  return perms.includes(p);
 }
 
@@ -1435,6 +1438,10 @@ function onStaffUserChange(){
  $('staffEmail').value=v;
  const m=staffList.find(x=>String(x.email||'').toLowerCase()===v.toLowerCase());
  renderStaffForm(m&&Array.isArray(m.permissions)?m.permissions:[]);
+}
+
+function selectAllPerms(){
+ document.querySelectorAll('.perm-check').forEach(c=>c.checked=true);
 }
 
 function resetStaffForm(){
