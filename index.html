@@ -122,6 +122,16 @@ td{color:#e5e5e7}
 .big-textarea{width:100%;min-height:180px;background:#0d0f14;border:1px solid var(--border);border-radius:12px;padding:15px;color:white;font-size:14px;resize:vertical;line-height:2}
 .big-textarea::placeholder{color:#737783}
 .admin-mobile-head{display:none}
+.admin-main{overflow-x:hidden}
+.admin-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;margin-bottom:18px;border-bottom:1px solid var(--border);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.admin-tabs::-webkit-scrollbar{display:none}
+.admin-tab{flex-shrink:0;background:var(--panel2);color:var(--muted);border:1px solid var(--border);border-radius:30px;padding:9px 16px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.admin-tab.active{background:#28251e;color:var(--gold);border-color:var(--gold)}
+.admin-tab.exit{margin-inline-start:auto;color:var(--text)}
+@keyframes slideNext{from{opacity:0;transform:translateX(-45px)}to{opacity:1;transform:none}}
+@keyframes slidePrev{from{opacity:0;transform:translateX(45px)}to{opacity:1;transform:none}}
+.admin-page.active.slide-next{animation:slideNext .28s ease}
+.admin-page.active.slide-prev{animation:slidePrev .28s ease}
 
 @media(max-width:950px){
  .sidebar,.admin-sidebar{width:205px}
@@ -291,6 +301,8 @@ td{color:#e5e5e7}
    <span class="status">● متصل بقاعدة البيانات</span>
   </div>
 
+  <div class="admin-tabs" id="adminTabs"></div>
+
   <section class="admin-page active" id="dashboard">
    <div class="admin-stats">
     <div class="admin-stat"><div class="stat-icon">📋</div><small>إجمالي المهام</small><h2 id="statTasks">0</h2></div>
@@ -328,7 +340,10 @@ td{color:#e5e5e7}
    </div>
    <div class="content-card" style="margin-bottom:20px">
     <h3 style="margin-bottom:15px">إضافة أو تعديل مشرف</h3>
-    <div class="field"><label>البريد الإلكتروني (Gmail)</label><input id="staffEmail" type="email" placeholder="example@gmail.com"></div>
+    <div class="field"><label>اختر الحساب الذي سيصبح مشرفًا</label>
+     <select id="staffUser" onchange="onStaffUserChange()"><option value="">— اختر حسابًا —</option></select>
+    </div>
+    <div class="field"><label>أو اكتب البريد الإلكتروني يدويًا (يعمل فقط بعد أن يسجّل صاحبه الدخول مرة واحدة)</label><input id="staffEmail" type="email" placeholder="example@gmail.com"></div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:6px">الصلاحيات</div>
     <div id="staffPerms"></div>
     <div class="modal-actions">
@@ -1021,6 +1036,48 @@ function backToSite(){
  go('home');
 }
 
+/* تبويبات لوحة الإدارة (قابلة للسحب يمين/شمال) */
+const ADMIN_TABS=[
+ {id:'dashboard',label:'الرئيسية',icon:'▦'},
+ {id:'manageTasks',label:'إدارة المهام',icon:'▤',perm:'tasks'},
+ {id:'submissions',label:'التسليمات',icon:'📨',perm:'view_submissions'},
+ {id:'users',label:'المستخدمون',icon:'♙',perm:'view_users'},
+ {id:'staff',label:'الفريق والصلاحيات',icon:'🛡',perm:'staff'},
+ {id:'withdrawals',label:'طلبات السحب',icon:'◈',perm:'owner'},
+ {id:'settings',label:'الإعدادات',icon:'⚙',perm:'owner'}
+];
+let currentAdminTab='dashboard';
+function visibleAdminTabs(){return ADMIN_TABS.filter(t=>!t.perm||can(t.perm))}
+function renderAdminTabs(){
+ const box=$('adminTabs');
+ box.innerHTML=visibleAdminTabs().map(t=>
+  `<button class="admin-tab ${t.id===currentAdminTab?'active':''}" onclick="adminGo('${t.id}')"><span>${t.icon}</span>${t.label}</button>`
+ ).join('')+`<button class="admin-tab exit" onclick="backToSite()">↩ الموقع</button>`;
+ const active=box.querySelector('.admin-tab.active');
+ if(active)active.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+}
+(function setupAdminSwipe(){
+ const area=$('adminApp');
+ let sx=0,sy=0,tracking=false;
+ const modalOpen=()=>[...document.querySelectorAll('.modal-backdrop')].some(m=>m.style.display==='flex');
+ area.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||modalOpen()||e.target.closest('.table-wrap,textarea,input,select,.admin-tabs')){tracking=false;return}
+  tracking=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+ },{passive:true});
+ area.addEventListener('touchend',e=>{
+  if(!tracking)return;
+  tracking=false;
+  const t=e.changedTouches[0];
+  const dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  const tabs=visibleAdminTabs();
+  const i=tabs.findIndex(x=>x.id===currentAdminTab);
+  // الواجهة RTL: السحب لليمين = التبويب التالي، لليسار = السابق
+  const n=dx>0?i+1:i-1;
+  if(i>=0&&n>=0&&n<tabs.length)adminGo(tabs[n].id);
+ },{passive:true});
+})();
+
 function adminGo(id){
  if(!isAdmin)return;
  const need={manageTasks:'tasks',submissions:'view_submissions',users:'view_users',staff:'staff',withdrawals:'owner',settings:'owner'};
@@ -1028,8 +1085,14 @@ function adminGo(id){
   showToast('لا تملك صلاحية الوصول لهذا القسم');
   return;
  }
- document.querySelectorAll('.admin-page').forEach(p=>p.classList.remove('active'));
+ const tabsNow=visibleAdminTabs();
+ const fromIdx=tabsNow.findIndex(t=>t.id===currentAdminTab);
+ const toIdx=tabsNow.findIndex(t=>t.id===id);
+ const dir=(fromIdx<0||fromIdx===toIdx)?null:(toIdx>fromIdx?'slide-next':'slide-prev');
+ document.querySelectorAll('.admin-page').forEach(p=>p.classList.remove('active','slide-next','slide-prev'));
  $(id).classList.add('active');
+ if(dir){void $(id).offsetWidth;$(id).classList.add(dir)}
+ currentAdminTab=id;
  document.querySelectorAll('.admin-sidebar .nav-btn').forEach(b=>b.classList.remove('active'));
  document.querySelectorAll(`.admin-sidebar [onclick="adminGo('${id}')"]`).forEach(b=>b.classList.add('active'));
 
@@ -1039,12 +1102,13 @@ function adminGo(id){
   staff:'الفريق والصلاحيات',withdrawals:'طلبات السحب',settings:'الإعدادات'
  };
  $('adminTitle').textContent=titles[id];
+ renderAdminTabs();
 
  if(id==='dashboard')renderDashboard();
  if(id==='manageTasks')renderAdminTasks();
  if(id==='submissions')renderSubmissions();
  if(id==='users')renderUsers();
- if(id==='staff'){renderStaffForm([]);loadStaff();}
+ if(id==='staff'){renderStaffForm([]);populateStaffUsers();loadStaff();}
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -1349,9 +1413,34 @@ function renderStaffForm(selected){
   </label>`).join('');
 }
 
+function populateStaffUsers(){
+ const sel=$('staffUser');
+ if(!sel)return;
+ const current=$('staffEmail').value.trim().toLowerCase();
+ const staffEmails=new Set(staffList.map(m=>String(m.email||'').toLowerCase()));
+ const list=profiles
+  .filter(p=>p.email&&p.id!==currentUser?.id)
+  .sort((a,b)=>(a.name||a.email).localeCompare(b.name||b.email,'ar'));
+ sel.innerHTML='<option value="">— اختر حسابًا —</option>'+list.map(p=>{
+  const mark=staffEmails.has(p.email.toLowerCase())?' (مشرف حاليًا)':'';
+  return `<option value="${escapeHTML(p.email)}">${escapeHTML(p.name||'مستخدم')} — ${escapeHTML(p.email)}${mark}</option>`;
+ }).join('');
+ const match=list.find(p=>p.email.toLowerCase()===current);
+ sel.value=match?match.email:'';
+}
+
+function onStaffUserChange(){
+ const v=$('staffUser').value;
+ if(!v)return;
+ $('staffEmail').value=v;
+ const m=staffList.find(x=>String(x.email||'').toLowerCase()===v.toLowerCase());
+ renderStaffForm(m&&Array.isArray(m.permissions)?m.permissions:[]);
+}
+
 function resetStaffForm(){
  $('staffEmail').value='';
  renderStaffForm([]);
+ populateStaffUsers();
 }
 
 async function loadStaff(){
@@ -1360,6 +1449,7 @@ async function loadStaff(){
   if(error)throw error;
   staffList=data||[];
   renderStaff();
+  populateStaffUsers();
  }catch(err){
   showError(err,'تعذر تحميل الفريق');
  }
@@ -1390,6 +1480,7 @@ function editStaff(i){
  if(!m)return;
  $('staffEmail').value=m.email;
  renderStaffForm(Array.isArray(m.permissions)?m.permissions:[]);
+ populateStaffUsers();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
